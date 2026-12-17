@@ -9,14 +9,20 @@ from .store import load_tasks, next_task_id, save_tasks
 def list_tasks(status: str | None = None, q: str | None = None) -> list[dict[str, Any]]:
     """Return task records, optionally filtered by status and search text."""
     tasks = load_tasks()
+    keyword = q.casefold() if q else None
     filtered: list[dict[str, Any]] = []
 
     for task in tasks:
         if status and task["status"] != status:
             continue
 
-        # Instructor note: partial feature for the lab.
-        # The route already accepts `q`, but search is not implemented yet.
+        if (
+            keyword
+            and keyword not in task["title"].casefold()
+            and keyword not in task["description"].casefold()
+        ):
+            continue
+
         filtered.append(task)
 
     return filtered
