@@ -157,6 +157,31 @@ curl "http://127.0.0.1:8000/tasks?q=hi"
 
 先請 Codex 檢查 `data/tasks.json` 是否只是因為測試 API 而變更。確認後，再還原不應提交的測試資料，保留預期的程式與文件修改。
 
+### 驗證修正與搜尋
+
+在已啟用的 Python 虛擬環境中，從專案根目錄執行下列指令。列表測試使用固定的測試資料，完成任務的測試會讀寫暫存 JSON 檔案。
+
+```bash
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
+```
+
+使用原始範例資料時，可用下表核對 `GET /tasks` 的回應。
+
+| 查詢條件 | 預期任務 ID | 驗證重點 |
+| --- | --- | --- |
+| 省略所有參數 | 1、2、3、4 | 回傳全部任務 |
+| `status=open` | 1、3、4 | 只回傳未完成任務 |
+| `status=done` | 2 | 只回傳已完成任務 |
+| `q=launch` 或 `q=LAUNCH` | 1 | 搜尋不分大小寫 |
+| `q=shared` | 4 | 關鍵字只出現在描述中 |
+| `q=hi` | 4 | 只比對標題和描述中的部分文字，排除僅在 `priority=high` 命中的任務 |
+| `status=open&q=plan` | 3 | 同時符合狀態與關鍵字 |
+
+手動呼叫 `POST /tasks/{id}/complete` 會將 `done` 和 UTC 完成時間寫入 `data/tasks.json`。再次呼叫 `GET /tasks/{id}` 時，`status` 與 `completed_at` 應與完成請求的回應一致。
+
+### 審查提交範圍
+
 > 請審查修改差異，確認修正與搜尋功能已完成。檢查是否需要還原測試造成的資料變動，並在我核准差異後建立提交。
 
 ```bash
@@ -168,7 +193,14 @@ git diff
 審查確認後：
 
 ```bash
-git add .
+git add -- app/service.py tests/test_task_status.py tests/test_task_completion.py requirements-test.txt README.md
+git diff --cached --stat
+git diff --cached -- data/tasks.json
+```
+
+確認暫存區只包含預期的檔案，且最後一個指令沒有輸出，再建立提交。
+
+```bash
 git commit -m "Fix task bugs and add search filter"
 ```
 
